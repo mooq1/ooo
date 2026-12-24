@@ -1,0 +1,4 @@
+글꼴: Pretendard 1.3.9 (길형진, SIL Open Font License 1.1) https://github.com/orioncactus/pretendard
+제목과 링크의 출처는 화면의 각 줄에 적혀 있습니다. 유튜브 순위는 kworb.net의 한국 인기 동영상 표를 씁니다.
+대표 사진은 각 언론사와 유튜브가 글에 정해 둔 것을 글 창에서만 보여 줍니다.
+영어 번역은 MyMemory(mymemory.translated.net) 무료 API를 씁니다.
