@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://api.github.com; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src https: data:">
+<title>ㅇㅇㅇ</title>
+<script>
+const NAME = 'ㅇㅇㅇ';   // 사이트 이름. 여기를 바꾸면 화면 전체에 적용된다 (여는 파일 이름은 "이름 열기.bat"으로 함께 바꾼다)
+const LOCKED = true;   // 인터넷에 올린 사본에서는 site.mjs가 true로 바꾼다
+document.title = NAME;
+// 화면이 번쩍이지 않게 저장해 둔 테마부터 입힌다 (dark, light, system)
+try { const t = localStorage.getItem('이슈판-테마'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t; } catch {}
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23a63a32'/%3E%3Cpath d='M8 10h16M8 16h16M8 22h9' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* 톤      매일 여는 도구
+   아이디어 제목만 빼곡히 붙는 게시판. 그림 없이 글자만 줄 맞춰 놓는다
+   그림    화면 대부분을 차지하는 한 줄짜리 통합 목록
+   색      흰 바탕과 먹색 글자, 고른 탭과 새 검색어에만 눌린 붉은색. 종류는 차분한 글자색 네 가지로 구분
+   글꼴    Pretendard 하나, 굵기와 크기로만 구분
+   배치    노트북은 왼쪽에 통합 목록, 오른쪽에 함께 다루는 이슈, 검색어, 유튜브. 휴대폰 폭은 이슈, 목록, 검색어 순서로 한 줄
+   그림 기준 목록에는 넣지 않는다. 글 창에는 뉴스·IT·게임·유튜브의 대표 사진 한 장만, 요점 다음에 둔다 */
+:root { color-scheme: light dark;
+  --bg: light-dark(#fff, #17181b); --ink: light-dark(#191c20, #e8e9eb); --sub: light-dark(#5c646e, #a3a9b1); --line: light-dark(#e4e7ea, #2e3136);
+  --read: light-dark(#757d87, #868d96); --red: light-dark(#a63a32, #e58a80); --fill: light-dark(#eef0f2, #26292d); --pop: light-dark(#fff, #202226);
+  --community: light-dark(#8a5a1c, #d3a86c); --news: light-dark(#35608f, #8fb3da); --it: light-dark(#2f6f5e, #84bfae); --game: light-dark(#7a4a68, #cf9fbd); --youtube: light-dark(#b0442c, #ee9478); }
+:root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; }
+html { scrollbar-gutter: stable; }
+body { background: var(--bg); color: var(--ink); font: 500 15px/1.45 "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+button, select { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; user-select: none; -webkit-user-select: none; }
+a { color: inherit; text-decoration: none; }
+ul, ol { list-style: none; padding: 0; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--sub); outline-offset: 2px; border-radius: 3px; }
+.wrap { max-width: 1320px; margin: 0 auto; padding: 0 32px; }
+header { display: flex; align-items: center; height: 72px; gap: 32px; }
+h1 { font-size: 22px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; } h1 button { height: 44px; letter-spacing: inherit; }   /* 로고를 누르면 밝은 화면과 어두운 화면이 바뀐다 */
+h2 { font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
+svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+#refresh { display: inline-flex; align-items: center; justify-content: flex-end; flex: none; height: 44px; line-height: 20px; color: var(--sub); min-width: 108px; margin-left: auto; font-variant-numeric: tabular-nums; }
+#refresh[disabled] { cursor: default; opacity: .55; }
+#refresh:not([disabled]):hover, .tab:hover, select:hover, .quiet:hover { color: var(--ink); }
+.find { flex: 0 1 360px; min-width: 0; display: flex; align-items: center; gap: 8px; height: 44px; color: var(--sub); cursor: text; } .find:is(:hover, :focus-within) { color: var(--ink); }
+.find input { flex: 1; min-width: 0; width: 100%; height: 28px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink); font: inherit; outline: none; appearance: none; }
+.find input::-webkit-search-cancel-button { display: none; }
+#note { padding: 0 0 16px; color: var(--red); }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr) 348px; grid-template-rows: auto 1fr; column-gap: 64px; border-top: 1px solid var(--line); padding-top: 20px; }
+#feed { grid-column: 1; grid-row: 1 / 3; } #issues { grid-column: 2; grid-row: 1; } #extra { grid-column: 2; grid-row: 2; padding-top: 20px; }
+#issues h2 { height: 44px; display: flex; align-items: center; }
+/* 탭은 보이는 간격을 그대로 두고 누르는 자리만 양옆으로 넓힌다 */
+.bar { --gap: 24px; display: flex; align-items: center; gap: var(--gap); min-height: 44px; margin-bottom: 6px; }
+.tab { height: 44px; padding-inline: calc(var(--gap) / 2); margin-inline: calc(var(--gap) / -2); font-size: 17px; color: var(--sub); white-space: nowrap; }
+.picks { display: flex; gap: 18px; margin-left: auto; }
+.tab[aria-pressed=true] { color: var(--red); font-weight: 800; }
+select { color: var(--sub); font-size: 14px; height: 44px; text-align: right; text-align-last: right; }
+select option { color: var(--ink); background: var(--pop); }
+/* 펼친 메뉴도 화면과 같은 모양으로 그린다. 지원하지 않는 브라우저에서는 기본 메뉴가 나온다 */
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select { display: inline-flex; align-items: center; gap: 7px; min-height: 0; }
+  select::picker-icon { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; rotate: 45deg; translate: 0 -2px; margin-right: 2px; }
+  ::picker(select) { border: 1px solid light-dark(rgb(0 0 0 / .07), rgb(255 255 255 / .07)); border-radius: 6px; padding: 6px 0; background: var(--pop); box-shadow: 0 6px 20px light-dark(rgb(0 0 0 / .1), rgb(0 0 0 / .35)); position-area: block-end span-inline-start; position-try-fallbacks: none; max-height: 420px; }
+  select option { display: block; min-height: 0; padding: 8px 18px; font-size: 14px; line-height: 20px; text-align: left; text-align-last: left; color: var(--sub); background: none; outline: none; }
+  select option::checkmark { display: none; }
+  select option:checked { color: var(--ink); font-weight: 700; }
+  select option:focus-visible { outline: none; }
+  select option:hover, select option:focus-visible { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+}
+
+.row { display: grid; grid-template-columns: 66px minmax(0, 1fr) 84px 62px 44px; gap: 14px; align-items: center; min-height: 50px; padding: 4px 0; width: 100%; text-align: left; }
+.one .row { grid-template-columns: minmax(0, 1fr) 84px 62px 44px; }
+.row b { font-weight: 500; font-size: 16px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.talk i { margin-left: 5px; font-style: normal; font-size: 13px; font-weight: 600; color: var(--red); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row small, .line small { font-size: 13px; font-weight: 400; color: var(--sub); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.row .from, .row .n, .row time { text-align: right; }
+.row em { display: block; font-style: normal; font-size: 13.5px; font-weight: 400; color: var(--sub); margin-top: 1px; }
+.row .cat { font-weight: 600; } .one .cat { display: none; }
+.community { color: var(--community) !important; } .news { color: var(--news) !important; } .it { color: var(--it) !important; } .game { color: var(--game) !important; } .youtube { color: var(--youtube) !important; }
+:is(.row, .line):hover :is(b:not(.talk), .talk span) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.read b { color: var(--read); }
+.line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; min-height: 56px; width: 100%; text-align: left; }
+.line b { font-weight: 500; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ranked .line { grid-template-columns: 22px minmax(0, 1fr) auto; min-height: 44px; }
+.line i { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
+.line small.new { color: var(--red); }
+.pages { display: flex; justify-content: center; margin: 12px 0 4px; }
+.pages button { min-width: 40px; height: 44px; color: var(--sub); font-variant-numeric: tabular-nums; } .pages button:not([disabled]):hover { color: var(--ink); }
+.pages [aria-current] { color: var(--red); font-weight: 800; } .pages [disabled] { opacity: .3; cursor: default; }
+/* 번호는 지금 페이지 하나만 둔다. 누른 채 좌우로 끌면 갈 페이지로 숫자가 바뀌고, 떼면 옮긴다 */
+.pages button { font-size: 22px; } .pages [aria-current] { min-width: 72px; font-size: 18px; cursor: ew-resize; touch-action: none; }
+@media (max-width: 860px) and (pointer: coarse) { .pages button:not([aria-current]) { display: none; } }   /* 손가락으로 쓰는 화면에서는 밀어서 넘긴다 */
+.empty { color: var(--sub); padding: 20px 0; }
+.empty.said { padding: 2px 0 10px; font-size: 14px; }
+
+#extra { overflow-anchor: none; } .fold { position: relative; } .fold + .fold { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; }
+.fold h2 button { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 48px; text-align: left; font-weight: 800; letter-spacing: -.01em; }
+.fold h2 svg { width: 18px; height: 18px; color: var(--sub); } .fold [aria-expanded=true] svg { transform: rotate(180deg); }
+.fold select, .spot { position: absolute; right: 30px; top: 2px; }
+.spot { line-height: 48px; top: 0; color: var(--sub); font-size: 14px; pointer-events: none; }
+.clips .line { padding: 5px 0; }
+footer { border-top: 1px solid var(--line); padding: 14px 0 40px; margin-top: 24px; }
+.quiet { color: var(--sub); font-size: 14px; height: 44px; }
+
+dialog { margin: auto; width: min(640px, calc(100vw - 32px)); max-height: min(780px, calc(100dvh - 48px)); border: 0; border-radius: 5px; padding: 0; background: var(--bg); color: var(--ink); box-shadow: 0 16px 48px rgb(0 0 0 / .32); overflow: hidden; }
+dialog[open] { display: flex; flex-direction: column; }
+dialog::backdrop { background: rgb(0 0 0 / .5); }
+.top { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; padding: 14px 32px 18px; border-bottom: 1px solid var(--line); }
+.top h2 { grid-column: 1 / 3; font-size: 22px; line-height: 1.4; text-wrap: pretty; }
+.top a[href]:hover { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+#close { width: 44px; height: 44px; display: grid; place-items: center; margin-left: 12px; color: var(--sub); } #close:hover { color: var(--ink); }
+.meta { display: flex; flex-wrap: wrap; gap: 0 12px; font-size: 14px; color: var(--sub); }
+.meta b { font-weight: 600; }
+.meta:empty { display: none; } .meta:empty ~ #close { grid-area: 1 / 2; } .meta:empty ~ h2 { grid-area: 1 / 1; }
+.body { overflow-y: auto; padding: 20px 32px 28px; overscroll-behavior: contain; scrollbar-gutter: stable; outline: none; }
+.why { grid-column: 1 / 3; margin-top: 6px; font-size: 14px; line-height: 1.5; color: var(--sub); }
+.gistline { font-size: 16px; line-height: 1.6; margin-bottom: 18px; }
+.shot { display: block; width: 100%; height: auto; border-radius: 3px; background: var(--fill); margin-bottom: 22px; }
+.body h3 { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+.points { margin-bottom: 22px; } .points li { margin: 6px 0; font-size: 16px; line-height: 1.6; }
+.points li, .same li { position: relative; padding-left: 12px; } :is(.points, .same) li::before { content: ""; position: absolute; left: 1px; top: 11px; width: 3px; height: 3px; border-radius: 50%; background: var(--sub); }
+.text p { font-size: 16px; font-weight: 400; line-height: 1.75; margin-bottom: 14px; }
+.hint { color: var(--sub); font-size: 14px; }
+.same { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 16px; } .same h3 { font-size: 15px; font-weight: 700; margin-bottom: 6px; } .same .line { min-height: 0; padding: 5px 0; }
+.same li::before { top: 14px; }
+.same.only { margin: 0; border: 0; padding: 0; } .same.only h3 { display: none; }
+@media (pointer: coarse) { .same .line { padding: 9px 0; } .same li::before { top: 18px; } }
+.token { display: flex; gap: 16px; align-items: center; } .token input { flex: 1; min-width: 0; height: 44px; padding: 0; border: 0; border-bottom: 1px solid var(--sub); border-radius: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; outline: none; } .token input:focus { border-bottom-color: var(--ink); } .token button { white-space: nowrap; }
+.textbtn { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; }
+.bone { height: 16px; border-radius: 6px; background: var(--fill); margin: 14px 0; animation: pulse 1.2s ease-in-out infinite alternate; }
+@keyframes pulse { to { opacity: .45; } }
+#toast { position: fixed; left: 50%; bottom: 32px; translate: -50% 0; border: 0; border-radius: 5px; padding: 13px 20px; background: var(--ink); color: var(--bg); margin: 0; inset-block-start: auto; font-weight: 600; max-width: calc(100vw - 32px); }
+
+@media (max-width: 1080px) { main { grid-template-columns: minmax(0, 1fr) 300px; column-gap: 36px; } .row { grid-template-columns: 62px minmax(0, 1fr) 76px 44px; } .one .row { grid-template-columns: minmax(0, 1fr) 76px 44px; } .row .n { display: none; } .bar { --gap: 18px; } }
+@media (max-width: 860px) {
+  .wrap { padding: 0 20px; } header { height: 60px; gap: 20px; } .find { flex: 1; }
+  .searching #issues { display: none; }
+  .wrap { overflow-x: clip; } #feed > ul, .fold.slide { touch-action: pan-y pinch-zoom; }   /* 좌우로 미는 것은 페이지와 검색어 출처 넘기기가 맡는다 */
+  #feed { overflow-anchor: none; }
+  main { display: flex; flex-direction: column; padding-top: 12px; } #issues { order: 0; } #feed { order: 1; padding-top: 14px; } #extra { order: 2; padding-top: 12px; }
+  /* 이슈, 글 목록, 검색어 사이는 화면 폭을 채우는 옅은 띠로 나눈다 */
+  #issues { margin: 0 -20px; padding: 0 20px 14px; border-bottom: 8px solid var(--fill); } #extra { margin: 14px -20px 0; padding-inline: 20px; border-top: 8px solid var(--fill); }
+}
+@media (max-width: 600px) {
+  :is(header:has(#find:focus), .searching) .at { display: none; } :is(header:has(#find:focus), .searching) #refresh { min-width: 0; }   /* 찾는 동안에는 시각을 숨겨 검색 칸을 넓힌다 */
+  /* 종류를 골라 출처 메뉴가 생겨도 한 줄을 지킨다. 출처 이름이 길면 이름만 줄인다 */
+  .bar { --gap: 12px; } .tab { font-size: 16px; flex: none; } .picks { gap: 10px; min-width: 0; } .picks select { font-size: 13px; gap: 5px; flex: none; white-space: nowrap; }
+  .picks select:not(:last-child) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .row, .one .row { display: flex; flex-wrap: wrap; gap: 2px 10px; padding: 9px 0; } .row > span { flex: 0 0 100%; order: -1; }
+  .row .talk { -webkit-line-clamp: 3; }   /* 긴 제목 끝의 댓글 수가 잘리지 않게 한 줄 더 준다 */
+  .top { padding: 10px 20px 14px; } .body { padding: 16px 20px 24px; } .top h2 { font-size: 20px; }
+}
+@media (max-width: 380px) { .bar { --gap: 9px; } .tab { font-size: 15px; } .picks { gap: 8px; } .picks select { gap: 3px; } }
+@media (prefers-reduced-motion: reduce) { .bone { animation: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><button id="theme" type="button"></button></h1><script>document.querySelector('#theme').textContent = NAME;</script>
+    <label class="find" title="제목이나 출처로 찾기"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="find" type="search" aria-label="제목이나 출처로 찾기" placeholder=" " autocomplete="off" spellcheck="false" enterkeyhint="search"></label>
+    <button id="refresh" type="button" disabled><span>불러오는 중</span></button>
+  </header>
+  <p id="note" role="status" hidden></p>
+  <main>
+    <section id="issues" aria-labelledby="h-issues" hidden><h2 id="h-issues">여러 곳에서 다루는 이슈</h2><ul></ul></section>
+    <section id="feed" aria-label="통합 목록">
+      <div class="bar" id="bar"></div>
+      <p class="empty" role="status" hidden></p>
+      <ul></ul>
+      <nav class="pages" aria-label="목록 페이지"></nav>
+    </section>
+    <section id="extra" aria-label="실시간 검색어와 유튜브"></section>
+  </main>
+  <footer><button type="button" class="quiet" id="about">정보</button></footer>
+</div>
+
+<dialog id="view" aria-labelledby="v-title">
+  <div class="top"><p class="meta"></p><button type="button" id="close" aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h2 id="v-title"><a target="_blank" rel="noopener noreferrer"></a></h2><p class="why" id="v-why" hidden></p></div>
+  <div class="body" tabindex="-1"><div id="v-text" aria-live="polite"></div><div class="same" hidden><h3></h3><ul></ul></div></div>
+</dialog>
+<div id="toast" popover="manual" role="status"></div>
+
+<script>
+// ===== 설정 =====
+const MAX_RUN = 3;      // 랭킹순에서 같은 종류가 이어질 수 있는 최대 줄 수
+const PAGE = 20, PAGE_PHONE = 10;   // 한 페이지에 보이는 줄 수 (넓은 화면, 휴대폰 폭)
+const MAIN = [['community', '커뮤니티'], ['news', '뉴스'], ['it', 'IT'], ['game', '게임']];
+const EXTRA = [['search', '실시간 검색어', true, 6], ['youtube', '유튜브 인기', false, 6]];   // 이름, 처음에 펼쳐 둘지, 몇 위까지 보일지
+
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; };
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('이슈판-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('이슈판-' + k, JSON.stringify(v)); } catch {} } };
+const safe = u => /^https?:\/\//.test(u) ? u : '#';
+let data = null, one = '', sort = 'rank', page = 1, query = '', shown = '', lost = false;
+const tabs = new Set();   // 고른 종류. 비어 있으면 전체
+const seen = new Set(store.get('읽은글', [])), from = {};
+const src = id => data.list.find(s => s.id === id) ?? { name: '', group: '' };
+const narrow = matchMedia('(max-width: 860px)'), still = matchMedia('(prefers-reduced-motion: reduce)');   // 위쪽 CSS의 860px과 같은 값
+const pageSize = () => narrow.matches ? PAGE_PHONE : PAGE;
+const groupName = g => MAIN.find(m => m[0] === g)?.[1] ?? EXTRA.find(m => m[0] === g)?.[1] ?? '';
+const two = n => String(n).padStart(2, '0');
+function clock(t) {
+  if (!t) return '';
+  const d = new Date(t);
+  return d.toDateString() === new Date().toDateString() ? `${two(d.getHours())}:${two(d.getMinutes())}` : `${two(d.getMonth() + 1)}.${two(d.getDate())}`;
+}
+
+// ===== 테마 =====
+const dark = matchMedia('(prefers-color-scheme: dark)'), root = document.documentElement;
+const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : dark.matches;
+function drawTheme() {
+  const b = $('#theme'); b.title = isDark() ? '밝은 화면으로 바꾸기' : '어두운 화면으로 바꾸기'; b.ariaLabel = `${NAME}, ${b.title}`;
+}
+$('#theme').onclick = () => {
+  const next = isDark() ? 'light' : 'dark', system = (next === 'dark') === dark.matches;   // 기기 설정과 같아지면 다시 기기를 따른다
+  if (system) delete root.dataset.theme; else root.dataset.theme = next;
+  try { localStorage.setItem('이슈판-테마', system ? 'system' : next); } catch {}
+  drawTheme();
+};
+dark.addEventListener('change', drawTheme); drawTheme();
+
+// ===== 목록 =====
+const catOf = x => src(x.source).group;
+const of = id => data.extra[id] ?? [];
+// 랭킹순에서 한 종류나 한 출처가 줄줄이 이어지지 않게만 막는다. 걸린 글은 자리가 나는 대로 바로 다음에 넣는다.
+function spread(list) {
+  const rest = [...list], out = [];
+  while (rest.length) {
+    const last = out.slice(-MAX_RUN), near = out.slice(-9);
+    const fits = x => !(last.length === MAX_RUN && last.every(y => catOf(y) === catOf(x))) && out.at(-1)?.source !== x.source && near.filter(y => y.source === x.source).length < 3;
+    const i = rest.slice(0, 200).findIndex(fits);
+    out.push(rest.splice(i < 0 ? 0 : i, 1)[0]);
+    if (out.length > 400) break;
+  }
+  return out;
+}
+// 낱말을 띄어 쓰면 모두 든 글만 남긴다. 띄어쓰기와 대소문자는 무시하고, Skydive와 스카이다이브처럼 같은 이름은 함께 찾는다.
+const squash = t => t.toLowerCase().replace(/[^0-9a-zㄱ-ㅎㅏ-ㅣ가-힣]/g, '');
+function found(x, keys) {
+  const s = src(x.source), hay = squash([x.title, x.ko ?? '', s.name, groupName(s.group)].join('|'));
+  return keys.every(k => k.some(w => hay.includes(w)));
+}
+const alike = k => [...new Set([k, ...(data.words ?? []).filter(w => w.includes(k)).flat()])];
+let findTimer;
+$('#find').oninput = () => { clearTimeout(findTimer); findTimer = setTimeout(() => { query = $('#find').value.trim(); page = 1; document.body.classList.toggle('searching', !!query); if (data) drawFeed(); }, 120); };
+$('#find').onkeydown = e => { if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); e.target.value = ''; e.target.oninput(); e.target.blur(); } };
+// 휴대폰에서 화면 키보드를 내리면 입력 상태도 함께 끝낸다. 브라우저가 따로 알려 주지 않아서 보이는 화면이 줄었다가 돌아오는 것으로 안다(주소창이 접히는 정도는 무시한다).
+if (window.visualViewport) {
+  const size = () => visualViewport.height * visualViewport.scale;
+  let tall = size(), wide = innerWidth, keys = false;
+  visualViewport.addEventListener('resize', () => {
+    if (innerWidth !== wide) { wide = innerWidth; tall = Math.max(innerHeight, size()); } else tall = Math.max(tall, size());
+    const lost = tall - size();
+    if (lost > 150) keys = true; else if (keys && lost < 100) { keys = false; $('#find').blur(); }
+  });
+}
+// 제목이 같거나 거의 같은 글(서버가 같은 번호 t를 붙인 글)은 맨 앞의 하나만 보여 준다
+const once = list => { const met = new Set(); return list.filter(x => x.t == null || (!met.has(x.t) && met.add(x.t))); };
+function hits(list) {   // 찾을 때는 숨긴 글까지 모두 보여 준다
+  const keys = query.split(/\s+/).map(squash).filter(Boolean).map(alike), hit = list.filter(x => found(x, keys));
+  return once(sort === 'new' ? hit.sort((a, b) => (b.time || 0) - (a.time || 0)) : hit);
+}
+function items() {
+  const list = data.feed.filter(x => one ? x.source === one : !tabs.size || tabs.has(catOf(x)));
+  if (squash(query)) return hits(list);
+  if (sort === 'new') return once(list.filter(x => x.time && (one || !x.low))   // 반응이 적은 커뮤니티 글은 빼되, 출처를 직접 고르면 모두 보여 준다
+   .sort((a, b) => b.time - a.time));
+  const top = once(one ? list : list.filter(x => !x.dup));
+  return one || tabs.size === 1 ? top : spread(top);
+}
+
+// 제목을 누르면 글 창을 연다. Ctrl을 누른 채 누르거나 휠로 누르면 원문이 새 탭으로 열린다.
+// 에펨코리아는 글 창에 보여 줄 본문이 없어서 바로 원문을 연다. 이슈 칸에서는 같은 이슈의 글을 봐야 하므로 글 창을 연다(always).
+function opener(x, cls, kids, always) {
+  const a = el('a', { className: cls + (seen.has(x.url) ? ' read' : ''), href: safe(x.url), target: '_blank', rel: 'noopener noreferrer', title: x.title }, ...kids);
+  a.dataset.u = x.url;
+  a.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; if (x.source === 'fmkorea' && !always) return saw(x.url); e.preventDefault(); openItem(x); };
+  return a;
+}
+function saw(u) {   // 읽은 글로 표시한다
+  seen.add(u); store.set('읽은글', [...seen].slice(-800));
+  document.querySelectorAll('[data-u]').forEach(a => { if (a.dataset.u === u) a.classList.add('read'); });
+}
+// 제목과 그 옆의 댓글 수. 댓글 수를 알려 주지 않는 곳(뉴스, 게임)은 제목만 나온다
+const titled = x => el('b', { className: x.count ? 'talk' : '' }, el('span', {}, x.ko || x.title), x.count ? el('i', { textContent: `\u00a0[${x.count.toLocaleString()}]`, title: `댓글 ${x.count.toLocaleString()}개` }) : null);
+function feedRow(x) {
+  const s = maker(x), side = x.places > 1 ? x.places + '곳' : '';
+  return el('li', {}, opener(x, 'row', [
+    el('small', { className: 'cat ' + s.group, textContent: groupName(s.group) }),
+    el('span', {}, titled(x), s.group === 'it' && x.why ? el('em', { textContent: x.why }) : null),
+    el('small', { className: 'from', textContent: s.name }), el('small', { className: 'n', textContent: side }), el('time', {}, el('small', { textContent: clock(x.time) }))]));
+}
+// 종류는 여러 개를 함께 고를 수 있다. 네 가지를 모두 고르면 전체로 돌아가고, 전체를 누르면 찾던 말도 비운다.
+function toggleTab(id) {
+  if (!id) { tabs.clear(); clearTimeout(findTimer); $('#find').value = query = ''; document.body.classList.remove('searching'); } else if (!tabs.delete(id)) tabs.add(id);
+  if (tabs.size === MAIN.length) tabs.clear();
+  one = ''; page = 1; drawBar(); drawFeed(); $(`.tab[data-id="${id}"]`).focus({ preventScroll: true });
+}
+function drawBar() {
+  const list = [['', '전체'], ...MAIN].map(([id, name]) => {
+    const b = el('button', { type: 'button', className: 'tab', textContent: name, onclick: () => toggleTab(id) });
+    b.dataset.id = id; b.setAttribute('aria-pressed', id ? tabs.has(id) : !tabs.size); return b;
+  });
+  const mine = data.list.filter(s => tabs.has(s.group)), label = s => mine.some(t => t !== s && t.name === s.name) ? `${s.name}(${groupName(s.group)})` : s.name;
+  const sel = tabs.size && el('select', { ariaLabel: '출처 고르기', onchange: e => { one = e.target.value; page = 1; drawFeed(); } },
+    el('option', { value: '', textContent: '모든 출처' }), ...mine.map(s => el('option', { value: s.id, textContent: label(s), selected: s.id === one })));
+  const order = el('select', { ariaLabel: '정렬', onchange: e => { sort = e.target.value; page = 1; drawFeed(); } },
+    ...[['rank', '랭킹순'], ['new', '최신순']].map(([v, t]) => el('option', { value: v, textContent: t, selected: v === sort })));
+  $('#bar').replaceChildren(...list, el('div', { className: 'picks' }, ...(sel ? [sel] : []), order));
+}
+// 페이지 번호: 지금 페이지 하나와 양쪽 화살표. 번호는 누른 채 좌우로 끌 수 있다.
+let held = false;   // 끌거나 미는 동안에는 목록을 새로 그리지 않는다
+function pager(box, count, now, go) {
+  const arrow = (text, to, label) => el('button', { type: 'button', textContent: text, ariaLabel: label, title: label, disabled: to < 1 || to > count, onclick: () => go(to) });
+  const b = el('button', { type: 'button', textContent: now, ariaLabel: `${now}페이지, 모두 ${count}페이지`, title: `모두 ${count}페이지. 누른 채 좌우로 끌면 빨리 넘어가요` });
+  b.setAttribute('aria-current', 'page'); scrub(b, count, now, go);
+  box.hidden = count < 2;
+  box.replaceChildren(arrow('‹', now - 1, '이전 페이지'), b, arrow('›', now + 1, '다음 페이지'));
+}
+// 멀리 끌수록 한 번에 더 많이 건너뛴다. 끄는 동안에는 갈 페이지만 보여 주고, 손을 떼면 그때 옮긴다.
+function scrub(b, count, now, go) {
+  let start = null, to = now;
+  const stop = ok => {
+    if (!start) return;
+    start = null; held = false; b.textContent = now; removeEventListener('keydown', esc, true);
+    if (ok && to !== now) go(to);
+  };
+  const esc = e => { if (e.key === 'Escape') { e.preventDefault(); stop(false); } };
+  b.onpointerdown = e => {
+    if (e.button || !e.isPrimary) return;
+    b.setPointerCapture(e.pointerId); start = { x: e.clientX, id: e.pointerId }; to = now; held = true; addEventListener('keydown', esc, true);
+  };
+  b.onpointermove = e => {
+    if (!start || e.pointerId !== start.id) return;
+    const dx = e.clientX - start.x, far = Math.abs(dx), rest = dx < 0 ? now - 1 : count - now;
+    const room = Math.max(80, Math.min(320, (dx < 0 ? start.x : innerWidth - start.x) - 16));   // 이만큼 끌면 맨 끝 페이지에 닿는다
+    const jump = far < 12 ? 0 : Math.max(1, Math.round(far / 26 + rest * (far / room) ** 2.5));
+    to = now + Math.sign(dx) * Math.min(rest, jump);
+    b.textContent = to;
+  };
+  b.onpointerup = () => stop(true);
+  b.onpointercancel = b.onlostpointercapture = () => stop(false);
+  b.onkeydown = e => { const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (step && now + step >= 1 && now + step <= count) { e.preventDefault(); go(now + step); } };
+}
+// 고른 종류에 없으면 전체에서, 전체에도 없으면 밖(빙 뉴스와 디시)에서 저절로 찾아온다. 밖에서 찾는 일은 PC의 서버가 하므로 휴대폰에서는 되지 않는다.
+let out = { q: '', list: [], busy: false }, outTimer;
+function wider() {
+  const here = hits(data.feed); if (here.length) return [here, '고른 종류에는 없어서 전체에서 찾은 글이에요.'];
+  if (LOCKED || squash(query).length < 2) return [[], data.part ? '나머지 글을 받고 있어요. 곧 다시 찾아볼게요.' : ''];
+  if (out.q !== query) {
+    const q = query, mine = out = { q, list: [], busy: true };
+    clearTimeout(outTimer); outTimer = setTimeout(async () => {   // 다 적을 때까지 잠깐 기다린다
+      try { const r = await fetch('/find?q=' + encodeURIComponent(q), { headers: { 'x-board': '1' } }); if (r.ok) mine.list = await r.json(); } catch {}
+      mine.busy = false; if (out === mine && query === q) drawFeed();
+    }, 600);
+  }
+  return [out.list, out.busy ? '모아 둔 글에는 없어서 뉴스와 디시에서 찾고 있어요…' : out.list.length ? '모아 둔 글에는 없어서 뉴스와 디시에서 찾아온 글이에요.' : ''];
+}
+function drawFeed() {
+  let all = items(), say = '';
+  if (query && !all.length) [all, say] = wider();
+  const box = $('#feed'), count = Math.max(1, Math.ceil(all.length / pageSize()));
+  page = Math.min(page, count); pages = count;
+  box.classList.toggle('one', tabs.size === 1);
+  $('ul', box).replaceChildren(...all.slice((page - 1) * pageSize(), page * pageSize()).map(feedRow));
+  $('.empty', box).hidden = all.length > 0 && !say; $('.empty', box).classList.toggle('said', all.length > 0);
+  $('.empty', box).replaceChildren(...(say ? [say] : query ? [LOCKED ? `모아 둔 글에는 "${query}"가 없어요. ` : `"${query}"는 모아 둔 글에도, 뉴스와 디시 검색에도 없어요. `, ...[['네이버 뉴스', 'https://search.naver.com/search.naver?where=news&query='], ['X', 'https://x.com/search?q=']].flatMap(([t, u], i) => [i ? '나 ' : '', el('a', { className: 'textbtn', textContent: t, target: '_blank', rel: 'noopener noreferrer', href: u + encodeURIComponent(query) })]), '에서 찾아볼 수 있어요.'] : ['받아 온 글이 없어요. 오른쪽 위 업데이트를 눌러 주세요.']));
+  pager($('.pages', box), count, page, n => {
+    const i = [...$('.pages', box).children].indexOf(document.activeElement); turn(n, $('.pages', box));   // 누르던 화살표에 초점을 남겨서 이어 누를 수 있게 한다
+    const b = $('.pages', box).children[i]; (b && !b.disabled ? b : $('[aria-current]', box)).focus({ preventScroll: true });
+  });
+  putKorean();
+}
+let pages = 1;
+// 넓은 화면에서는 목록 위로 돌아간다. 휴대폰 폭에서는 보던 자리에 그대로 두고, 새 쪽이 짧아서 목록이 화면 위로 사라질 때만 보일 만큼 올린다.
+function turn(n, hold) {
+  const was = hold?.getBoundingClientRect().top, y = scrollY;
+  page = n; drawFeed();
+  const box = $('#feed');
+  if (!narrow.matches) { if (box.getBoundingClientRect().top < 0) box.scrollIntoView(); return; }
+  scrollTo({ top: hold ? scrollY + hold.getBoundingClientRect().top - was : y, behavior: 'instant' });   // 번호로 넘겼으면 번호가 손끝에 남게 한다
+  const lack = innerHeight * .4 - $('ul', box).getBoundingClientRect().bottom;
+  if (lack > 0) scrollBy({ top: -lack, behavior: 'instant' });
+}
+// 폭이 바뀌어 한 페이지의 줄 수가 달라져도 보던 글 근처에 머문다
+narrow.addEventListener('change', () => { if (!data?.updated) return; const was = narrow.matches ? PAGE : PAGE_PHONE; page = Math.floor((page - 1) * was / pageSize()) + 1; drawFeed(); drawExtra(); });
+
+// 휴대폰 폭에서 손가락으로 좌우로 미는 동작. 글 목록(페이지)과 실시간 검색어(출처)가 함께 쓴다.
+// zone은 손가락을 받는 자리, list는 따라 움직이는 목록, can(1|-1)은 그쪽으로 더 갈 수 있는지, go(1|-1)은 실제로 넘기는 일
+function swipe(zone, list, can, go) {
+  const EDGE = 24, GO = 60;   // 화면 끝 24px은 브라우저의 뒤로 가기 동작에 양보한다
+  let s = null, slid = 0;
+  const reset = () => { s = null; held = false; };
+  const back = () => { if (list.style.transform && !still.matches) list.animate([{ transform: list.style.transform }, { transform: 'none' }], { duration: 160, easing: 'ease-out' }); list.style.transform = ''; };
+  zone.addEventListener('pointerdown', e => {
+    slid = 0;
+    if (!narrow.matches || e.pointerType !== 'touch' || list.hidden || e.target.closest('select')) return;
+    if (!e.isPrimary) { if (s) { back(); reset(); } return; }   // 두 손가락은 확대
+    if (e.clientX >= EDGE && e.clientX <= innerWidth - EDGE) s = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, on: false };
+  });
+  zone.addEventListener('pointermove', e => {
+    if (!s || e.pointerId !== s.id) return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (!s.on) {
+      if (Math.hypot(dx, dy) < 10) return;
+      if (Math.abs(dx) < Math.abs(dy) * 1.7) return reset();   // 비스듬하면 세로로 훑는 것으로 본다
+      s.on = held = true; zone.setPointerCapture(e.pointerId);
+    }
+    list.style.transform = `translateX(${dx * (can(-Math.sign(dx)) ? .6 : .15)}px)`;   // 첫 쪽과 끝 쪽에서는 잘 밀리지 않는다
+  });
+  zone.addEventListener('pointerup', e => {
+    if (!s || e.pointerId !== s.id) return;
+    const { on, x, t } = s, dx = e.clientX - x, way = -Math.sign(dx);
+    reset(); if (!on) return;
+    slid = e.timeStamp;
+    if (!can(way) || (Math.abs(dx) < GO && !(Math.abs(dx) > 30 && Math.abs(dx) / (e.timeStamp - t) > .5))) return back();   // 60px을 넘기거나 빠르게 튕겨야 넘어간다
+    list.style.transform = ''; go(way);
+    if (!still.matches) list.animate([{ transform: `translateX(${way * 48}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'ease-out' });
+  });
+  zone.addEventListener('pointercancel', () => { if (s) { back(); reset(); } });
+  zone.addEventListener('click', e => { if (slid && e.timeStamp - slid < 400) { e.preventDefault(); e.stopPropagation(); } }, true);   // 민 손가락을 뗄 때 글이 열리지 않게 한다
+  zone.addEventListener('dragstart', e => { if (narrow.matches) e.preventDefault(); });
+}
+{ const list = $('#feed > ul'); swipe(list, list, way => page + way >= 1 && page + way <= pages, way => turn(page + way)); }
+function drawIssues() {
+  const list = data.issues.map(i => [i, data.groups[i]]);
+  $('#issues').hidden = !list.length;
+  $('#issues ul').replaceChildren(...list.map(([i, g]) => el('li', {}, opener(full(g.items[0], i), 'line', [el('b', { textContent: g.title }), el('small', { textContent: `${g.news + g.community}곳` })], true))));
+}
+const full = (x, g) => data.feed.find(y => y.url === x.url) ?? { ...x, g };
+function wordRow(x, i) {
+  const side = x.volume ? `${x.volume >= 10000 ? x.volume / 10000 + '만' : x.volume.toLocaleString()}회 이상` : ({ n: '새로 나옴', '+': '오름', '-': '내림' })[x.state] ?? '';
+  return el('button', { type: 'button', className: 'line', onclick: () => openWord(x) }, el('i', { textContent: i + 1 }), el('b', { textContent: x.title }), el('small', { textContent: side, className: x.state === 'n' ? 'new' : '' }));
+}
+const clipRow = (x, i) => opener({ ...x, source: 'youtube' }, 'line', [el('i', { textContent: i + 1 }), el('b', { textContent: x.title })]);
+// 메뉴는 늘 아래로 펼친다. 아래 자리가 모자라면 모자란 만큼만 화면을 내린다.
+// 손가락으로 누를 때는 메뉴가 펼쳐진 다음에 옮긴다. 누르는 순간 옮기면 메뉴가 손가락 밑에서 빠져나가서 아래 글이 눌리고, 열린 메뉴도 닫히지 않는다.
+const canOpen = CSS.supports('selector(:open)'), isOpen = s => canOpen && s.matches(':open');
+let shut = null;   // 열린 채로 다시 누른 메뉴
+function makeRoom(e) {
+  const s = e.target.closest?.('select'); if (!s || (e.type === 'keydown' && !/^(Enter| |Arrow)/.test(e.key))) return;
+  if (e.pointerType === 'touch') { shut = isOpen(s) ? s : null; return; }
+  if (!isOpen(s)) room(s);
+}
+function room(s) {
+  const lack = Math.min(420, s.options.length * 36 + 14) + 12 - (innerHeight - s.getBoundingClientRect().bottom);
+  if (lack > 0) scrollBy({ top: lack, behavior: 'instant' });
+}
+addEventListener('pointerdown', makeRoom, true); addEventListener('keydown', makeRoom, true);
+addEventListener('click', e => {
+  const s = e.target.closest?.('select'); if (!s || e.pointerType !== 'touch' || e.target.closest('option')) return;
+  const again = shut === s; shut = null;
+  setTimeout(() => {
+    if (!isOpen(s)) return;
+    if (!again) return room(s);
+    s.style.display = 'none'; s.offsetHeight; s.style.display = '';   // 다시 눌렀는데도 열려 있으면 직접 닫는다
+  });
+}, true);
+// 넓은 화면에서는 둘 다 펼칠 수 있고, 휴대폰 폭에서는 하나만 펼친다
+function drawExtra() {
+  let opened = [store.get('펼침', EXTRA.filter(e => e[2]).map(e => e[0]))].flat().filter(Boolean);
+  if (narrow.matches) opened = opened.slice(-1);
+  const folds = [];
+  $('#extra').replaceChildren(...EXTRA.map(([g, name, , top]) => {
+    const list = data.list.filter(s => s.group === g), ol = el('ol', { className: 'ranked' + (g === 'youtube' ? ' clips' : ''), id: 'fold-' + g });
+    if (!list.length) return null;
+    if (!list.some(s => s.id === from[g])) from[g] = list[0].id;
+    const draw = () => ol.replaceChildren(...of(from[g]).slice(0, top).map((x, i) => el('li', {}, g === 'search' ? wordRow(x, i) : clipRow(x, i))));
+    draw();
+    // 휴대폰 폭에서는 메뉴 대신 지금 출처의 이름만 보여 준다. 목록을 밀면 출처가 바뀌고, 양 끝은 서로 이어진다
+    const spot = list.length > 1 && narrow.matches && el('span', { className: 'spot', textContent: src(from[g]).name });
+    const turnTo = way => { from[g] = list[(list.findIndex(s => s.id === from[g]) + way + list.length) % list.length].id; draw(); spot.textContent = src(from[g]).name; };
+    const sel = list.length < 2 ? null : spot || el('select', { ariaLabel: name + ' 출처', onchange: e => { from[g] = e.target.value; draw(); } }, ...list.map(s => el('option', { value: s.id, textContent: s.name, selected: s.id === from[g] })));
+    const b = el('button', { type: 'button' }, name); b.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
+    const set = on => { b.setAttribute('aria-expanded', on); ol.hidden = !on; if (sel) sel.hidden = !on; };
+    b.setAttribute('aria-controls', ol.id); set(opened.includes(g));
+    b.onclick = () => {
+      const tops = folds.map(f => f[2].getBoundingClientRect().top), top = b.getBoundingClientRect().top;
+      opened = opened.includes(g) ? opened.filter(x => x !== g) : narrow.matches ? [g] : [...opened, g];
+      for (const [id, f] of folds) f(opened.includes(id));
+      store.set('펼침', opened);
+      if (!narrow.matches) return scrollBy({ top: b.getBoundingClientRect().top - top, behavior: 'instant' });
+      // 휴대폰 폭에서는 화면을 옮기지 않는다. 위쪽이 접힌 만큼 아래 제목이 그 자리로 부드럽게 올라온다. 누른 제목이 화면 위로 나갈 때만 보이게 맞춘다.
+      const over = 8 - b.getBoundingClientRect().top; if (over > 0) scrollBy({ top: -over, behavior: 'instant' });
+      folds.forEach(([, , box], i) => { const gap = tops[i] - box.getBoundingClientRect().top; if (gap && !still.matches) box.animate([{ transform: `translateY(${gap}px)` }, { transform: 'none' }], { duration: 200, easing: 'ease-out' }); });
+    };
+    const box = el('section', { className: 'fold' }, el('h2', {}, b), sel, ol); folds.push([g, set, box]);
+    if (spot) { box.classList.add('slide'); swipe(box, ol, () => true, turnTo); }
+    return box;
+  }).filter(Boolean));
+}
+
+// ===== 글 창 =====
+let ticket = 0, openedAt = 0, leaving = false;
+const view = $('#view');
+// 창의 제목을 누르면 원문이 새 탭으로 열린다. 주소가 없으면(정보 창) 그냥 제목이다.
+function frame(title, meta, url, tip, why = '') {
+  const a = $('#v-title a');
+  $('#v-why').textContent = why; $('#v-why').hidden = !why;
+  $('.meta', view).replaceChildren(...meta); a.textContent = title;
+  if (url) { a.href = safe(url); a.title = tip; } else { a.removeAttribute('href'); a.removeAttribute('title'); }
+  if (!view.open) { view.showModal(); openedAt = Date.now(); document.body.style.overflow = 'hidden'; if (!history.state?.modal) history.pushState({ modal: true }, ''); }
+  $('.body', view).scrollTop = 0; $('.body', view).focus({ preventScroll: true });
+}
+function sameList(title, list) {
+  $('.same', view).hidden = !list.length; $('.same', view).classList.remove('only');
+  $('.same h3', view).textContent = title;
+  $('.same ul', view).replaceChildren(...list.map(x => el('li', {}, opener(x, 'line', [titled(x), el('small', { textContent: maker(x).name })]))));
+}
+// 검색어에 딸린 기사(web)는 출처 목록에 없으므로 기사에 적힌 언론사 이름을 쓴다
+const maker = x => x.source === 'web' ? { name: x.name, group: 'news' } : src(x.source);
+const day = t => t ? new Date(t).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' }) + ' ' + `${two(new Date(t).getHours())}:${two(new Date(t).getMinutes())}` : '';
+async function openItem(x) {
+  const mine = ++ticket, s = maker(x), box = $('#v-text');
+  const tags = (who, t) => [el('b', { className: s.group, textContent: s.group === 'youtube' ? '유튜브' : groupName(s.group) }), el('span', { textContent: who }), el('span', { textContent: day(t) })].filter(e => e.textContent);
+  frame(x.ko || x.title, tags(s.group === 'youtube' ? '' : s.name, x.time), x.url, s.group === 'youtube' ? '누르면 유튜브에서 열려요' : '누르면 원문이 새 탭으로 열려요', x.why && x.why + (/요$/.test(x.why) ? '.' : ''));
+  sameList('같은 이슈를 다룬 글', (data.groups[x.g]?.items ?? []).filter(y => y.url !== x.url).map(y => full(y, x.g)));
+  saw(x.url); box.replaceChildren();
+  const slow = setTimeout(() => { if (mine === ticket) box.append(...[96, 88, 92, 60].map(w => { const b = el('div', { className: 'bone' }); b.style.width = w + '%'; return b; })); }, 150);
+  let r;
+  try { r = await article(x.url); }
+  catch { r = { points: [], paras: [], note: LOCKED ? '이 글은 본문을 담아 두지 않았어요. 제목을 누르면 원문이 열려요.' : `글을 가져오지 못했어요. "${NAME} 열기.bat"을 다시 더블클릭해 주세요.` }; }
+  clearTimeout(slow);
+  if (mine !== ticket) return;   // 그사이 다른 글을 열었으면 버린다
+  if (r.time || r.channel) $('.meta', view).replaceChildren(...tags(r.channel ?? s.name, x.time || r.time));
+  const shot = r.image ? el('img', { className: 'shot', alt: '', width: r.image.w, height: r.image.h, src: LOCKED ? r.image.url.replace(/^http:/, 'https:') : '/image?u=' + encodeURIComponent(x.url), onerror: e => e.target.remove() }) : null;
+  box.replaceChildren(...[shot,
+    r.gist ? el('p', { className: 'gistline', textContent: r.gist }) : null,
+    r.points.length ? el('h3', { textContent: '요점' }) : null,
+    r.points.length ? el('ul', { className: 'points' }, ...r.points.map(t => el('li', { textContent: t }))) : null,
+    r.points.length && r.paras.length ? el('h3', { textContent: '본문' }) : null,
+    r.paras.length ? el('div', { className: 'text' }, ...r.paras.map(t => el('p', { textContent: t }))) : null,
+    r.note ? el('p', { className: 'hint', textContent: r.note }) : null,
+  ].filter(Boolean));
+  if (r.en) putKoreanBody(box, mine);
+}
+
+// ===== 번역 =====
+// 서버의 무료 번역(MyMemory)이 하루 한도를 넘으면 Chrome에 들어 있는 번역을 쓴다. 이 PC 안에서 옮기므로 한도가 없다.
+// 언어 파일은 사용자가 "Chrome 번역 켜기"를 눌렀을 때만 받는다. 둘 다 안 되면 영어 그대로 둔다.
+const PAIR = { sourceLanguage: 'en', targetLanguage: 'ko' }, koSaved = new Map(store.get('번역', []));
+let koReady = null;
+const koState = async () => 'Translator' in self ? Translator.availability(PAIR).catch(() => 'unavailable') : 'unavailable';
+async function korean(t) {
+  if (koSaved.has(t)) return koSaved.get(t);
+  if (!koReady) { if (await koState() !== 'available') return ''; koReady ??= Translator.create(PAIR); }
+  try { const ko = await (await koReady).translate(t); koSaved.set(t, ko); store.set('번역', [...koSaved].slice(-600)); return ko; } catch { koReady = null; return ''; }
+}
+const english = x => ['hn', 'agihunt'].includes(x.source) && !x.ko;
+async function putKorean() {
+  for (const a of document.querySelectorAll('#feed .row')) {
+    const x = data.feed.find(y => y.url === a.dataset.u && english(y)); if (!x) continue;
+    const ko = await korean(x.title); if (!ko) return;
+    x.ko = ko; ($('b span', a) ?? $('b', a)).textContent = ko;
+  }
+}
+async function putKoreanBody(box, mine) {
+  const parts = [...box.querySelectorAll('.points li, .text p')], title = $('#v-title a');
+  const state = await koState();
+  if (mine !== ticket) return;
+  if (state === 'available' || parts.every(p => koSaved.has(p.textContent))) {
+    for (const p of [title, ...parts]) { if (/[가-힣]/.test(p.textContent)) continue; const ko = await korean(p.textContent); if (mine !== ticket) return; if (ko) p.textContent = ko; }
+    return;
+  }
+  const hint = el('p', { className: 'hint', textContent: '오늘 쓸 수 있는 무료 번역을 다 써서 영어 그대로예요. ' }); box.append(hint);
+  if (state === 'unavailable') return;
+  hint.append(el('button', { type: 'button', className: 'textbtn', textContent: 'Chrome 번역 켜기', onclick: async e => {
+    const b = e.target; b.disabled = true; b.textContent = '언어 파일을 받는 중…';
+    try {
+      koReady = Translator.create({ ...PAIR, monitor(m) { m.addEventListener('downloadprogress', p => { b.textContent = `언어 파일을 받는 중… ${Math.floor(p.loaded * 100)}%`; }); } });
+      await koReady; hint.remove(); if (mine === ticket) putKoreanBody(box, mine); putKorean();
+    } catch { koReady = null; b.disabled = false; b.textContent = '받지 못했어요. 다시 시도하기'; }
+  } }));
+}
+
+// 검색어 창은 관련 글 목록만 보여 준다. 어느 글을 누르든 이 창 안에서 열리고, 원문은 글 창의 제목으로 간다.
+function openWord(x) {
+  ticket++;
+  const list = [...x.rel.map(u => data.feed.find(y => y.url === u)).filter(Boolean), ...x.more.map(n => ({ source: 'web', ...n }))], onX = x.url.startsWith('https://x.com/');
+  frame(x.title, [el('b', { textContent: onX ? 'X 트렌드' : '실시간 검색어' })], onX && x.url, '누르면 X에서 이 말로 찾은 글이 열려요');
+  sameList('', list);
+  const none = !list.length;
+  $('.same', view).hidden = none; $('.same', view).classList.add('only');
+  $('#v-text').replaceChildren(...(none ? [el('p', { className: 'hint', textContent: '아직 모아 둔 글에는 관련 글이 없어요. 업데이트하면 다시 찾아볼게요.' })] : []));
+}
+function openInfo() {
+  ticket++;
+  frame(NAME + ' 정보', []); $('.same', view).hidden = true;
+  $('#v-text').replaceChildren(el('ul', { className: 'points' }, ...[
+    ...(LOCKED ? ['업데이트를 누르면 GitHub 서버가 새 글을 모아 와요.'] : ['화면은 저절로 바뀌지 않아요. 오른쪽 위 업데이트를 눌렀을 때만 새 글이 들어와요. 휴대폰에서 보는 글도 이때 함께 바뀌고, 휴대폰에서 받은 글은 여기서도 이어받아요.']),
+    '쓰지 않는 동안에도 GitHub 서버가 하루 네 번 새 글을 모아 두었다가, 다음에 업데이트할 때 함께 넣어요.',
+    '더쿠, 아카라이브, 오늘의유머, 에펨코리아, 서버포럼, X 트렌드는 GitHub 서버를 막아서 PC에서 업데이트할 때만 새 글이 들어와요.',
+    '뉴스는 언론사가 공개한 하루에서 사흘 치 기사 목록까지 읽어서 그사이에 나온 기사를 채워요.',
+    '최근 이틀 글은 모두 남겨요. 그보다 오래된 글은 여러 곳이 다뤘거나 댓글이 많은 것부터 14일까지 남아서, 목록 뒤쪽과 검색에서 볼 수 있어요.',
+    '검색할 때 Skydive와 스카이다이브처럼 영어와 한글로 적은 같은 이름은 함께 찾아요.',
+    '랭킹순은 여러 곳이 다룬 정도, 댓글이 느는 속도와 실시간 검색어, 댓글·추천 수를 더해 정해요.',
+    '요점은 AI가 쓴 글이 아니라, 본문에서 중요한 문장을 그대로 골라낸 거예요. Claude 사용량을 쓰지 않아요.',
+    '찾는 말이 모아 둔 글에 없으면 빙 뉴스와 디시에서 찾아와요. 이때 찾는 말이 두 곳에 전해져요. 휴대폰에서는 모아 둔 글에서만 찾아요.',
+    'AGI Hunt는 X에서 많이 퍼진 AI 소식이에요. 글 창의 제목을 누르면 X 원문이 열려요.',
+    'X 트렌드는 팬 응원과 해시태그를 빼고, 모아 둔 글과 이어지는 말을 앞에 세웠어요. 같은 이야기는 하나만 앞에 두어서 X의 순위와 달라요.',
+    '해커뉴스와 AGI Hunt의 영어 제목과 요점은 무료 번역(MyMemory)으로 옮기고, 하루 한도를 넘으면 Chrome 번역을 써요. 어색할 수 있어요.',
+    '구글 트렌드 검색어는 한국어이거나 한국어 기사가 딸린 것만 보여 줘요.',
+    '글 창의 제목을 누르면 원문이 새 탭으로 열려요. 목록에서는 Ctrl을 누른 채 누르면 바로 열려요.',
+    '최신순에서는 댓글이 적거나 낚시성인 커뮤니티 글을 빼요. 출처를 하나 고르면 모두 보여요.',
+    '사진은 뉴스·IT·게임·유튜브의 대표 사진만 글 창에서 보여 줘요.',
+    '에펨코리아는 대문에 나온 인기글 제목만 가져와요. 누르면 바로 원문이 열려요.',
+    '같은 이슈는 제목의 낱말로 묶어서 가끔 다른 이야기가 섞여요.',
+    '목록 아래의 페이지 번호를 누른 채 좌우로 끌면 빨리 넘어가요. 휴대폰에서는 목록을 좌우로 밀어도 넘어가고, 실시간 검색어를 좌우로 밀면 출처가 바뀌어요.',
+    '유튜브 순위는 kworb.net의 한국 인기 동영상 표예요.',
+    ...(data?.trouble ?? []),
+    ...[Object.values(data?.extra ?? {}).flat().filter(x => x.rel && !x.rel.length && !x.more.length).map(x => x.title).join(', ')].filter(Boolean).map(t => `관련 글을 찾지 못한 검색어: ${t}`),
+  ].map(t => el('li', { textContent: t }))));
+}
+$('#about').onclick = openInfo;
+$('#close').onclick = () => view.close();
+// 목록에서 빠르게 두 번 눌러도 창이 바로 닫히거나 원문이 열리지 않게 잠깐 기다린다
+view.addEventListener('click', e => { if (Date.now() - openedAt < 350) { e.preventDefault(); e.stopPropagation(); } else if (e.target === view) view.close(); }, true);
+view.onclose = () => { if (view.open) return; ticket++; document.body.style.overflow = ''; if (history.state?.modal && !leaving) { leaving = true; history.back(); } };
+// 뒤로 가기를 누르면 페이지를 떠나지 않고 창만 닫는다. 창을 열 때 기록을 하나 쌓고, X나 바깥을 눌러 닫으면 그 기록을 도로 뺀다(leaving).
+addEventListener('popstate', () => {
+  if (leaving) { leaving = false; if (view.open) history.pushState({ modal: true }, ''); return; }   // 빼는 사이에 다른 창을 열었으면 다시 쌓는다
+  if (view.open && !history.state?.modal) view.close();
+});
+if (history.state?.modal) { leaving = true; history.back(); }   // 창을 연 채 새로고침하면 남는 기록을 정리한다
+
+// ===== 받기 =====
+let toastTimer;
+function toast(t) { const b = $('#toast'); b.textContent = t; b.showPopover(); clearTimeout(toastTimer); toastTimer = setTimeout(() => b.hidePopover(), 2800); }
+const urls = d => new Set(d.feed.map(x => x.url));
+const ask = LOCKED ? () => unlock() : async p => (await fetch(p, { headers: { 'x-board': '1' } })).json();
+async function article(u) {
+  if (LOCKED) { if (!data.articles[u]) await filling; if (data.articles[u]) return data.articles[u]; throw 0; }   // 본문이 뒤따라오는 중이면 기다린다
+  const q = await fetch('/article?u=' + encodeURIComponent(u), { headers: { 'x-board': '1' } }); if (!q.ok) throw 0; return q.json();
+}
+// 인터넷에 올린 사본은 글이 잠겨 있다. 주소 끝의 # 뒤 여덟 글자가 열쇠이고, 이 기기 안에서만 쓰이며 서버로 보내지지 않는다.
+let problem = '', tag = '', behind = false;
+async function stretch(word) {   // 짧은 열쇠를 하나씩 맞춰 보기 어렵게 60만 번 섞는다 (site.mjs와 같게)
+  const text = s => new TextEncoder().encode(s), from = await crypto.subtle.importKey('raw', text(word), 'PBKDF2', false, ['deriveBits']);
+  return [...new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: text('mooq1/ooo'), iterations: 600000 }, from, 256))];
+}
+async function unbox(r) {
+  const b = new Uint8Array(await r.arrayBuffer()), word = location.hash.slice(1).toLowerCase(), saved = store.get('열쇠', null);
+  problem = '열쇠가 맞지 않아요. PC의 "주소.txt"에 적힌 주소로 다시 열어 주세요.';
+  for (const make of [() => saved, () => word && stretch(word)]) {   // 한 번 연 기기에는 풀어 둔 열쇠가 남아 있어 기다리지 않는다
+    const raw = await make(); if (!raw) continue;
+    let open; try { open = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, await crypto.subtle.importKey('raw', new Uint8Array(raw), 'AES-GCM', false, ['decrypt']), b.subarray(12)); } catch { continue; }
+    if (raw !== saved) store.set('열쇠', raw);
+    problem = ''; return JSON.parse(await new Response(new Blob([open]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+  }
+  throw 0;
+}
+const noKey = () => !location.hash.slice(1) && !store.get('열쇠', null);
+// 처음 열 때는 앞쪽 목록만 담은 작은 파일(first.enc)을 먼저 받아 보여 주고, 나머지는 뒤이어 받는다. 이 기기가 이미 더 새 글을 봤으면 쓰지 않는다
+async function glance() {
+  const r = noKey() ? null : await fetch('first.enc', { cache: 'no-cache' }).catch(() => null), d = r?.ok ? await unbox(r).catch(() => null) : null;
+  if (!(d?.updated >= store.get('받은시각', 0))) return null;
+  store.set('받은시각', d.updated); return d;
+}
+async function unlock(fresh) {
+  problem = '혼자 보는 사이트라 잠겨 있어요. 열쇠가 들어 있는 전체 주소로 열어 주세요.';
+  if (noKey()) throw 0;
+  problem = '글을 받지 못했어요. 인터넷 연결을 확인해 주세요.';
+  // 방금 GitHub에서 받은 글은 이 주소에 퍼지기까지 1분쯤 걸리므로 저장소에서 바로 가져온다
+  let r = null;
+  for (const who of fresh ? [...(fresh === 'public' ? [] : [{ authorization: 'Bearer ' + fresh }]), {}] : []) if (!r?.ok) r = await fetch(GITHUB + 'contents/data.enc?ref=main', { headers: { accept: 'application/vnd.github.raw+json', ...who }, cache: 'no-store' }).catch(() => null);
+  if (!r?.ok) r = await fetch('data.enc', { cache: 'no-cache' }); if (!r.ok) throw 0;
+  const now = r.headers.get('etag') || r.headers.get('last-modified');
+  if (data && now && now === tag) { problem = ''; return data; }   // 바뀐 것이 없으면 다시 풀지 않는다
+  const d = await unbox(r); tag = now;
+  // 이 기기가 더 새 글을 본 적이 있는데 주소에는 아직 옛 글이 있으면(업데이트 뒤 2분쯤) 저장소에서 바로 가져온다
+  const newest = store.get('받은시각', 0); behind = !fresh && d.updated < newest;
+  if (behind) { const got = await unlock(store.get('토큰', '') || 'public').catch(() => null); behind = true; if (got?.updated > d.updated) return got; }
+  store.set('받은시각', Math.max(newest, d.updated));
+  return data?.updated > d.updated ? data : d;   // 아직 퍼지지 않은 옛 글이 오면 보던 것을 둔다
+}
+// ===== 휴대폰에서 업데이트 =====
+// GitHub 서버에게 새 글을 모으라고 시킨다. 서버는 목록을 먼저 올리고 본문을 읽어 다시 올리므로, 목록이 올라오면 바로 보여 주고 본문은 뒤에서 채운다(filling).
+// 처음 열 때 나머지 글을 받는 동안에도 filling을 쓴다. 토큰은 이 기기에만 두고 GitHub에만 보낸다.
+let filling = null;
+const GITHUB = 'https://api.github.com/repos/mooq1/ooo/';
+const MAKE = 'https://github.com/settings/personal-access-tokens/new?name=ooo&description=ooo&target_name=mooq1&expires_in=365&actions=write';
+async function collect(token) {
+  const call = (p, o = {}) => fetch(GITHUB + p, { ...o, cache: 'no-store', headers: { authorization: 'Bearer ' + token, accept: 'application/vnd.github+json' } }), rest = s => new Promise(r => setTimeout(r, s * 1000));
+  const head = async () => { for (const go of [call, p => fetch(GITHUB + p, { cache: 'no-store' })]) { const r = await go('git/ref/heads/main').catch(() => null); if (r?.ok) return (await r.json()).object?.sha; } };   // 저장소의 마지막 상태
+  const was = data?.updated ?? 0; let last = await head();
+  const r = await call('actions/workflows/update.yml/dispatches', { method: 'POST', body: JSON.stringify({ ref: 'main', return_run_details: true }) });
+  if ([401, 403, 404].includes(r.status)) throw new Error('token');
+  if (!r.ok) throw new Error('GitHub가 업데이트를 받아 주지 않았어요. 잠시 뒤에 다시 눌러 주세요.');
+  const id = r.status === 200 && (await r.json()).workflow_run_id;
+  const ended = async () => {   // 서버가 일을 마쳤는지
+    const now = await call(id ? 'actions/runs/' + id : 'actions/workflows/update.yml/runs?per_page=1').then(r => r.ok ? r.json() : null).catch(() => null), run = id ? now : now?.workflow_runs?.[0];   // 잠깐 끊겨도 계속 기다린다
+    if (run?.status !== 'completed') return false;
+    if (run.conclusion !== 'success') throw new Error('GitHub 서버가 새 글을 받지 못했어요. 잠시 뒤에 다시 눌러 주세요.');
+    return true;
+  };
+  const end = Date.now() + 6 * 60e3, finish = async () => { while (Date.now() < end) { await rest(5); if (await ended()) break; } const d = await unlock(token); if (d.updated >= data.updated) { data = d; draw(); } };
+  for (let n = 1, miss = 0; Date.now() < end; n++) {
+    await rest(2);
+    const now = last && await head();
+    if (now && now !== last) {
+      const d = await unlock(token).catch(() => null);
+      if (d?.updated > was) { const mine = filling = finish().catch(() => {}).finally(() => { if (filling === mine) filling = null; }); return d; }
+      if (++miss > 2) { last = now; miss = 0; }   // 저장소가 옛 자료를 잠깐 더 줄 때가 있어 세 번까지 다시 받아 본다
+    }
+    if (n % 2 === 0 && await ended()) return;
+  }
+  throw new Error('GitHub 서버가 너무 오래 걸려요. 잠시 뒤에 다시 열어 주세요.');
+}
+function openToken(wrong) {
+  ticket++;
+  frame('휴대폰에서 새 글 받기', []); $('.same', view).hidden = true;
+  const box = el('input', { type: 'password', autocomplete: 'off', placeholder: 'github_pat_…', ariaLabel: 'GitHub 토큰' });
+  const save = el('button', { type: 'submit', className: 'textbtn', textContent: '저장하고 업데이트' });
+  const form = el('form', { className: 'token', onsubmit: e => { e.preventDefault(); const t = box.value.trim(); if (!t) return box.focus(); store.set('토큰', t); view.close(); $('#refresh').click(); } }, box, save);
+  $('#v-text').replaceChildren(
+    el('p', { className: 'gistline', textContent: wrong ? '저장한 토큰이 맞지 않거나 기간이 끝났어요. 새로 만들어 주세요.' : 'GitHub 토큰을 한 번만 넣어 두면 PC가 꺼져 있어도 업데이트할 수 있어요.' }),
+    el('ul', { className: 'points' }, el('li', {}, el('a', { className: 'textbtn', href: MAKE, target: '_blank', rel: 'noopener noreferrer', textContent: 'GitHub에서 토큰 만들기' }), '를 눌러 로그인해요. 이름과 권한은 미리 채워져 있어요.'),
+      ...['Repository access에서 Only select repositories를 누르고 ooo를 골라요.', '맨 아래 Generate token을 누르고, 나온 글자를 복사해요.', '아래 칸에 붙여 넣어요. 이 기기에만 저장하고 GitHub에만 보내요.'].map(t => el('li', { textContent: t }))), form);
+}
+
+let timer, busy = false;
+function status() {
+  const b = $('#refresh'), on = busy || (!lost && data?.loading), d = new Date(data?.updated || 0);
+  b.disabled = !!on; b.title = on ? '' : '지금 새로 받기';
+  $('span', b).replaceChildren(on ? '업데이트 중…' : '업데이트', on || !data?.updated ? '' : el('span', { className: 'at', textContent: ` ${d.toDateString() === new Date().toDateString() ? '' : clock(+d) + ' '}${two(d.getHours())}:${two(d.getMinutes())}` }));
+  const empty = data && !data.updated && !data.loading;
+  $('#note').hidden = !lost && !empty;
+  $('#note').textContent = LOCKED ? problem : lost ? `연결이 끊겼어요. "${NAME} 열기.bat"을 다시 더블클릭해 주세요.` : data?.tried ? '글을 받지 못했어요. 인터넷 연결을 확인한 뒤 업데이트를 눌러 주세요.' : '오른쪽 위 업데이트를 누르면 글을 받아 와요.';
+}
+function draw(force) {
+  const mark = [data.updated, data.rev, data.feed.length].join('/');
+  if (held || !data.updated || mark === shown) return;
+  if (!force && shown && scrollY > 200) return;   // 읽는 중에 목록이 바뀌지 않게, 맨 위로 올라왔을 때 바꾼다
+  if (!shown) drawBar();
+  shown = mark; drawIssues(); drawFeed(); drawExtra();
+}
+addEventListener('scroll', () => { if (data && scrollY <= 200) draw(); }, { passive: true });
+async function load() {
+  clearTimeout(timer);
+  if (!busy) {
+    try {
+      if (LOCKED && !data && (data = await glance())) { draw(); status(); }
+      const all = ask('/data').then(d => { data = d; lost = false; draw(); });
+      if (data?.part) { const mine = filling = all.catch(() => {}).finally(() => { if (filling === mine) filling = null; }); }
+      await all;
+    } catch { lost = true; }
+    status();
+  }
+  // 늦은 글을 채우는 중이면 3초, 나머지 글을 못 받았으면 15초, 주소가 아직 옛 글이면 1분 뒤에 다시 본다(본문이 뒤따라 올라온다)
+  timer = setTimeout(load, lost ? (data?.part ? 15000 : 60000) : data?.loading ? 1000 : data?.coming ? 3000 : LOCKED && !behind ? 600000 : 60000);
+}
+if (LOCKED) { addEventListener('hashchange', load); document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); }); }   // 휴대폰에서 다시 펼치면 새 글이 있는지 본다
+$('#refresh').onclick = async () => {
+  if (busy) return;
+  busy = true; status();
+  const before = data ? urls(data) : new Set(), was = data?.updated;
+  try {
+    const token = LOCKED && store.get('토큰', '');
+    if (LOCKED && !data) data = await unlock();   // 열쇠가 없으면 여기서 멈춘다
+    if (data?.part) await filling;
+    if (LOCKED && !token) { busy = false; status(); return openToken(); }
+    if (LOCKED) { toast('새 글을 모으고 있어요. 30초쯤 걸려요.'); }
+    let d = LOCKED ? await collect(token) ?? await unlock(token) : await ask('/refresh');
+    for (let n = 0; LOCKED && d.updated === was && n < 8; n++) { await new Promise(r => setTimeout(r, 12000)); d = await unlock(token); }   // 저장소에서 바로 받지 못했으면 주소에 퍼질 때까지 기다린다
+    if (LOCKED) { data = d; draw(true); const n = [...urls(d)].filter(u => !before.has(u)).length; toast(n ? `새 글 ${n.toLocaleString()}개를 받았어요.` : '새로 올라온 글이 없어요.'); }
+    else if (!d.loading && d.updated === was) toast(`방금 받았어요. ${Math.max(1, d.wait)}초 뒤에 다시 받을 수 있어요.`);
+    else {
+      while (d.loading || (d.coming && d.updated === was)) { await new Promise(r => setTimeout(r, 500)); d = await ask('/data'); }   // 모든 곳이 늦으면 하나라도 올 때까지 기다린다
+      data = d; draw(true);
+      const n = [...urls(d)].filter(u => !before.has(u)).length;
+      toast(d.updated === was ? '새로 받지 못했어요. 인터넷 연결을 확인해 주세요.' : n ? `새 글 ${n.toLocaleString()}개를 받았어요.` : '새로 올라온 글이 없어요.');
+    }
+    lost = false;
+  } catch (e) {
+    if (LOCKED && e?.message === 'token') { store.set('토큰', ''); openToken(true); }
+    else if (LOCKED && data) toast(e instanceof TypeError ? '연결하지 못했어요. 인터넷 연결을 확인해 주세요.' : e?.message || problem);
+    else lost = true;
+  }
+  busy = false; status(); if (data?.coming) load();   // 뒤이어 채우는 글이 있으면 곧 다시 본다
+};
+load();
+</script>
+</body>
+</html>

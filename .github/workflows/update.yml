@@ -1,0 +1,26 @@
+# 휴대폰에서 업데이트를 누르면 GitHub 서버가 이 순서대로 새 글을 모은다. 저절로 돌지는 않는다. 저절로 도는 것은 gather.yml이다.
+name: update
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: update
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main, fetch-depth: 2 }
+      - run: node server.mjs   # Node는 GitHub 서버에 이미 들어 있어서 따로 설치하지 않는다
+        env:
+          TZ: Asia/Seoul
+          OOO_CLOUD: 1
+          OOO_KEY: ${{ secrets.OOO_KEY }}
+          OOO_MAIL: ${{ secrets.OOO_MAIL }}   # 없어도 된다. 번역 한도를 늘릴 이메일 주소(번역 이메일.txt와 같은 것)
+      - continue-on-error: true   # 실패해도 휴대폰은 저장소에서 바로 받으므로 괜찮다
+        run: gh api --silent -X POST repos/${{ github.repository }}/pages/builds
+        env:
+          GH_TOKEN: ${{ github.token }}
